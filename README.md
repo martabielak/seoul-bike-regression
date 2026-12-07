@@ -1,81 +1,94 @@
-# Seoul Bike Regression — Advanced Data Mining
+# Predykcja liczby wypożyczeń rowerów miejskich
 
-**Temat:** Predykcja liczby wypożyczeń rowerów miejskich – porównanie MAE, MSE, RMSE i R².
+**Advanced Data Mining**  
+Autorzy: Marta Bielak, Marta Haratyk
 
-Cel: porównanie miar jakości regresji, nie maksymalizacja dokładności. Osoba 1 przygotowuje dane i modele, osoba 2 ocenia predykcje i wykonuje eksperyment syntetyczny.
+## Cel projektu
 
-## 1. Repozytorium i środowisko
+Celem projektu jest porównanie czterech metryk regresji: MAE, MSE, RMSE i R², na podstawie predykcji dwóch modeli. Analizujemy również wpływ pojedynczego dużego błędu na wartości metryk i omawiamy ich praktyczne zastosowania. Projekt nie obejmuje optymalizacji hiperparametrów.
 
-Rozpakuj ZIP. Otwórz folder `seoul-bike-regression` w VS Code (File → Open Folder). Otwórz Terminal → New Terminal. Wszystkie polecenia wykonuj w głównym folderze projektu, tam gdzie jest `README.md`.
+## Dane
 
-Na GitHub utwórz puste repozytorium `seoul-bike-regression` (Private, bez README, .gitignore i licencji), a następnie w Settings → Collaborators zaproś osobę 2. Repozytorium nie zostało utworzone automatycznie.
+Wykorzystano zbiór [Seoul Bike Sharing Demand](https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand) z UCI Machine Learning Repository (DOI: 10.24432/C5F62R, licencja CC BY 4.0).
 
-```bash
-git init -b main
-git add .
-git commit -m "Initialize regression project"
-git remote add origin https://github.com/TWOJ_LOGIN/seoul-bike-regression.git
-git push -u origin main
+- Okres danych: 01.12.2017–30.11.2018.
+- 8760 obserwacji godzinowych i 14 kolumn.
+- Brak brakujących wartości i pełnych duplikatów.
+- Usunięto 295 godzin niedziałania systemu (`Functioning Day = No`).
+- Zmienna objaśniana: `Rented Bike Count`.
+- Cechy wejściowe: godzina, temperatura, wilgotność, prędkość wiatru, opady deszczu, opady śniegu i miesiąc.
+
+## Metodologia
+
+Po filtrowaniu pozostało 8465 obserwacji. Dane podzielono chronologicznie:
+
+| Zbiór | Liczba obserwacji | Udział |
+| --- | ---: | ---: |
+| Treningowy | 6772 | 80% |
+| Testowy | 1693 | 20% |
+
+Zastosowano regresję liniową (`LinearRegression`) oraz las losowy (`RandomForestRegressor`, `n_estimators=100`, `random_state=42`). Modele uczono na tym samym zbiorze treningowym, a predykcje wygenerowano na identycznych obserwacjach testowych. Nie stosowano skalowania ani strojenia parametrów. Predykcje zachowano bez zaokrąglania i obcinania wartości ujemnych.
+
+## Struktura projektu
+
+```text
+seoul-bike-regression/
+├── data/
+│   └── SeoulBikeData.csv
+├── figures/
+│   ├── target_distribution.png
+│   ├── rentals_by_hour.png
+│   └── predictions_comparison.png
+├── 01_models.ipynb
+├── 02_evaluation.ipynb  # do przygotowania
+├── predictions.csv
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
-Zastąp `TWOJ_LOGIN` swoim loginem. W razie prośby zaloguj się na GitHub. Jeśli Git nie zna autora commitów, ustaw `git config --global user.name "Twoje imię i nazwisko"` oraz `git config --global user.email "Twój e-mail GitHub"`.
+## Uruchomienie
 
-Zalecane Python 3.11 lub 3.12. Na macOS/Linux:
+Zalecana wersja: Python 3.11 lub 3.12.
+
+Po sklonowaniu repozytorium i przejściu do jego katalogu:
 
 ```bash
-python3 --version
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Na Windows PowerShell odpowiednik: `py -3.12 -m venv .venv`, następnie `.venv\Scripts\Activate.ps1` i te same polecenia pip. Jeśli aktywacja jest blokowana, można używać `.venv\Scripts\python.exe -m pip ...`.
+Jeżeli pliku `data/SeoulBikeData.csv` nie ma w repozytorium, należy pobrać go ze strony UCI i umieścić w folderze `data/`.
 
-## 2. Pobierz dane
+Otworzyć notebook `01_models.ipynb` w VS Code lub JupyterLab, wybrać kernel środowiska `.venv` i uruchomić wszystkie komórki. Notebook zapisuje wykresy w folderze `figures/` oraz plik `predictions.csv`.
 
-Wejdź na https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand i wybierz Download. Rozpakuj pobrane archiwum. Umieść oryginalny `SeoulBikeData.csv` w `data/` (nie ZIP i nie wersję zmodyfikowaną przez Excel). Zbiór: 8760 godzinowych obserwacji przed filtrowaniem, 14 kolumn łącznie z targetem. Licencja CC BY 4.0, źródło UCI, DOI: https://doi.org/10.24432/C5F62R. Dane nie są dołączone do pakietu, ponieważ pobranie z UCI w środowisku testowym nie było możliwe.
+Notebook `02_evaluation.ipynb`, po jego przygotowaniu, będzie można uruchomić niezależnie, korzystając z gotowego pliku `predictions.csv`.
 
-## 3. Uruchom notebook
+## Format predykcji
 
-W VS Code zainstaluj rozszerzenia Python i Jupyter firmy Microsoft. Otwórz `01_models.ipynb`, wybierz Select Kernel → Python Environments → `.venv` i kliknij Run All. Alternatywnie po aktywacji środowiska uruchom `python -m jupyterlab` z głównego folderu i otwórz notebook w przeglądarce. Nie uruchamiaj go z folderu `data`.
+| Kolumna | Opis |
+| --- | --- |
+| `datetime` | Data i godzina obserwacji |
+| `y_true` | Rzeczywista liczba wypożyczeń |
+| `pred_linear` | Predykcja regresji liniowej |
+| `pred_rf` | Predykcja lasu losowego |
 
-Notebook realizuje kolejno: import, kontrolę jakości, filtrowanie godzin niedziałania, wybór siedmiu cech, chronologiczny podział 80/20, dwa wykresy EDA na treningu, trening regresji liniowej i lasu losowego (100 drzew), eksport predykcji. Nie stosuje losowego podziału, strojenia, skalowania ani walidacji krzyżowej.
+Plik zawiera 1693 obserwacje testowe.
 
-Po wykonaniu sprawdź:
-- Dane wejściowe mają 8760 wierszy i 14 kolumn (przed filtrowaniem).
-- Ostatnia godzina treningu jest wcześniejsza od pierwszej godziny testu.
-- Powstał `predictions.csv` z kolumnami `datetime,y_true,pred_linear,pred_rf` i liczbą wierszy równą wielkości testu.
-- Powstały `figures/target_distribution.png` i `figures/rentals_by_hour.png`.
-- Uzupełnij krótkie wnioski EDA w odpowiedniej komórce Markdown zgodnie z rzeczywistymi wynikami.
-- Zapisz notebook (Cmd+S / Ctrl+S). Nie zmieniaj modeli po obejrzeniu wyników testowych. Surowe predykcje, także ewentualne wartości ujemne, pozostają bez zmian.
+## Wstępne wyniki
 
-## 4. Prezentacja — slajdy osoby 1
+Na zbiorze treningowym średnia liczba wypożyczeń wynosi 687,55, a mediana 444. Największą średnią liczbę wypożyczeń odnotowano o godzinie 18:00, najmniejszą o 4:00.
 
-1. **Temat i cel** — przewidywanie godzinowej liczby wypożyczeń; porównanie MAE, MSE, RMSE i R².
-2. **Dane** — źródło UCI, liczba obserwacji przed i po filtrowaniu (odczytaj wynik), target, siedem cech (godzina, miesiąc, temperatura, wilgotność, wiatr, deszcz, śnieg). Wyjaśnij usunięcie godzin niedziałania.
-3. **EDA** — wstaw oba wygenerowane wykresy PNG. Opisz rozkład targetu i godziny o najwyższym/najniższym średnim popycie na podstawie wyników notebooka.
-4. **Metodologia** — schemat: CSV → filtrowanie → cechy liczbowe → chronologiczny podział 80/20 → dwa modele → predykcje → ocena przez osobę 2. Krótko wyjaśnij różnicę między regresją liniową a Random Forest; pokaż faktyczne liczebności treningu i testu. Nie przedstawiaj jeszcze rankingu modeli.
+Na wykresie pierwszych 72 obserwacji testowych las losowy lepiej odwzorowuje dobowe zmiany popytu niż regresja liniowa, choć również niedoszacowuje niektóre szczyty. Regresja liniowa wygenerowała 12 ujemnych predykcji na całym teście, a las losowy żadnej.
 
-## 5. Przekazanie do osoby 2
+Ostateczne porównanie jakości modeli wymaga obliczenia MAE, MSE, RMSE i R² na wszystkich obserwacjach testowych. Ograniczenia projektu obejmują pojedynczy podział czasowy oraz wykorzystanie rzeczywistych pomiarów pogody zamiast prognoz.
 
-```bash
-git status
-git add 01_models.ipynb README.md data/SeoulBikeData.csv predictions.csv figures/ requirements.txt
-git commit -m "Add data exploration and regression predictions"
-git push
-```
+## Podział pracy
 
-Osoba 2 przyjmuje zaproszenie do repozytorium i pobiera je:
+- **Marta Bielak:** przygotowanie danych, EDA, trening modeli, eksport predykcji, wykresy oraz slajdy 1–4.
+- **Marta Haratyk:** obliczenie i porównanie metryk, eksperyment syntetyczny z dużym błędem, interpretacja wyników oraz slajdy 5–8.
 
-```bash
-git clone https://github.com/TWOJ_LOGIN/seoul-bike-regression.git
-cd seoul-bike-regression
-git switch -c evaluation
-```
+## Status
 
-Jeżeli ma już lokalną kopię: `git switch main`, `git pull`, a potem `git switch -c evaluation` (jeśli branch już istnieje: `git switch evaluation`). Tworzy `02_evaluation.ipynb` w głównym katalogu, korzysta z `pd.read_csv("predictions.csv")` i porównuje modele na tym samym teście. Nie musi ponownie trenować modeli. Po skończeniu: commit, `git push -u origin evaluation`, Pull Request do main. Slajdy 1–4 przekaż również osobie 2, która tworzy slajdy 5–8. Ustalcie jeden wspólny plik prezentacji.
-
-## 6. Ograniczenia i czas
-
-Jeden podział czasowy, brak strojenia, rzeczywiste pomiary pogody (nie prognozy), tylko godziny działania. Wyniki nie stanowią gotowej prognozy operacyjnej. Zgodnie z planem: około 3 h 15 min na osobę 1 wraz ze wspólną integracją; gotowy kod powinien skrócić samą implementację. Czas zależy od konfiguracji środowiska.
+Część modelowa została wykonana. Ewaluacja metryk i końcowe wnioski zostaną uzupełnione w drugiej części projektu.
