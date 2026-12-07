@@ -1,0 +1,3 @@
+Wariant,MAE,MSE,RMSE,R2
+Wariant A,20.0,1600.0,40.0,0.872
+Wariant B,30.0,900.0,30.0,0.928
